@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ポケモン組み合わせて最強を作れ！</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --gold: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1050px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-secondary:hover { background: #475569; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { opacity: 0.9; }
+    .btn-gold { background: var(--gold); color: #0f172a; }
+    .btn-gold:hover { opacity: 0.9; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .panel-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* スロット一覧 */
+    .slots-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slot-btn {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 14px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      text-align: left;
+      transition: 0.15s;
+    }
+
+    .slot-btn:not(:disabled):hover {
+      border-color: var(--accent);
+      background: #172554;
+      transform: translateX(2px);
+    }
+
+    .slot-btn:disabled {
+      cursor: default;
+      opacity: 0.95;
+      border-color: #334155;
+      background: #162032;
+    }
+
+    .slot-btn.filled {
+      border-left: 4px solid var(--success);
+    }
+
+    .slot-label {
+      font-weight: 700;
+      min-width: 72px;
+      color: #cbd5e1;
+      font-size: 0.92rem;
+    }
+
+    .slot-value {
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.92rem;
+      text-align: right;
+    }
+
+    .slot-placeholder {
+      color: #64748b;
+      font-size: 0.85rem;
+      font-weight: 400;
+    }
+
+    .slot-source {
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: #1e293b;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .bst-live {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    /* ポケモン表示カード */
+    .poke-card {
+      text-align: center;
+      min-height: 430px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .poke-header {
+      margin-bottom: 10px;
+    }
+
+    .poke-id {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .poke-name {
+      font-size: 1.65rem;
+      font-weight: 800;
+      margin: 2px 0;
+    }
+
+    .poke-img-wrap {
+      height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 6px 0;
+    }
+
+    .poke-img-wrap img {
+      max-height: 175px;
+      max-width: 100%;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.45));
+    }
+
+    .types-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .type-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+    }
+
+    .details-box {
+      text-align: left;
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-chip {
+      background: var(--card);
+      padding: 6px 8px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+    }
+
+    .stat-chip span:first-child { color: var(--muted); font-weight: 700; }
+    .stat-chip span:last-child { font-weight: 800; }
+
+    .abilities-title {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .ability-option {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .ability-option:hover { border-color: var(--accent); }
+    .ability-option.selected {
+      border-color: var(--gold);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .ability-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ability-desc {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .hidden-tag {
+      font-size: 0.68rem;
+      background: #475569;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #fff;
+    }
+
+    .hidden-notice {
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    .guide-text {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    /* ローディング */
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 4px solid #334155;
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 結果画面 */
+    .result-overlay {
+      display: none;
+      margin-top: 20px;
+    }
+    .result-overlay.active { display: block; }
+
+    .result-card {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rank-badge {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--gold);
+      background: rgba(245, 158, 11, 0.15);
+      border: 2px solid var(--gold);
+      padding: 6px 18px;
+      border-radius: 12px;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .bar-label { width: 32px; font-weight: 800; color: var(--muted); }
+    .bar-val { width: 42px; text-align: right; font-weight: 800; }
+    .bar-track {
+      flex: 1;
+      height: 14px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.6s ease;
+    }
+    .bar-src {
+      width: 110px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 18px 0;
+    }
+    @media (max-width: 600px) {
+      .result-meta { grid-template-columns: 1fr; }
+    }
+
+    .meta-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .meta-box h3 {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🧬 ポケモン組み合わせて最強を作れ！</h1>
+      <div class="controls">
+        <button id="toggleBlindBtn" class="btn-secondary">詳細を隠す（上級者モード）</button>
+        <button id="resetBtn" class="btn-danger">最初からやり直す</button>
+      </div>
+    </header>
+
+    <main id="gameArea" class="layout">
+      <!-- 左側：穴埋めスロット -->
+      <section class="panel">
+        <div class="panel-title">
+          <span>📋 完成ポケモンのスロット</span>
+          <span id="progressText" style="font-size:0.85rem; color:var(--muted);">0 / 8</span>
+        </div>
+        <div id="slotsContainer" class="slots-grid"></div>
+        <div class="bst-live">
+          <span>現在の合計種族値（暫定）</span>
+          <span id="liveBst">0</span>
+        </div>
+      </section>
+
+      <!-- 右側：ランダム出現ポケモン -->
+      <section class="panel poke-card">
+        <div id="pokemonDisplay">
+          <div class="spinner"></div>
+          <p style="color:var(--muted);">ポケモンを呼び出しています...</p>
+        </div>
+        <p class="guide-text">※ 空いている左のスロットを押して能力を埋めよう！</p>
+      </section>
+    </main>
+
+    <!-- 結果発表画面 -->
+    <section id="resultArea" class="result-overlay">
+      <div class="result-card">
+        <div class="result-header">
+          <div>
+            <div style="font-size:0.85rem; color:var(--muted);">🎉 完成したキメラポケモン</div>
+            <div style="font-size:1.5rem; font-weight:800; margin-top:4px;">
+              合計種族値：<span id="resTotalBst" style="color:var(--gold);">0</span>
+            </div>
+          </div>
+          <div id="resRank" class="rank-badge">A</div>
+        </div>
+
+        <div id="resBars"></div>
+
+        <div class="result-meta">
+          <div class="meta-box">
+            <h3>タイプ（元：<span id="resTypeSrc"></span>）</h3>
+            <div id="resTypes" class="types-row" style="justify-content:flex-start; margin:6px 0 0;"></div>
+          </div>
+          <div class="meta-box">
+            <h3>特性（元：<span id="resAbilitySrc"></span>）</h3>
+            <div id="resAbilityName" style="font-weight:800; font-size:1.05rem;"></div>
+            <div id="resAbilityDesc" style="font-size:0.82rem; color:#cbd5e1; margin-top:4px;"></div>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="copyBtn" class="btn-gold">結果をコピーしてシェア</button>
+          <button id="playAgainBtn" class="btn-primary">もう一度遊ぶ</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const MAX_POKEMON_ID = 1025;
+
+    const TYPE_MAP = {
+      normal:   { ja: "ノーマル", color: "#9099a1" },
+      fire:     { ja: "ほのお",   color: "#ff9c54" },
+      water:    { ja: "みず",     color: "#4d90d5" },
+      electric: { ja: "でんき",   color: "#f3d23b" },
+      grass:    { ja: "くさ",     color: "#63bb5b" },
+      ice:      { ja: "こおり",   color: "#74cec0" },
+      fighting: { ja: "かくとう", color: "#ce4069" },
+      poison:   { ja: "どく",     color: "#ab6ac8" },
+      ground:   { ja: "じめん",   color: "#d97746" },
+      flying:   { ja: "ひこう",   color: "#8fa8dd" },
+      psychic:  { ja: "エスパー", color: "#f97176" },
+      bug:      { ja: "むし",     color: "#90c12c" },
+      rock:     { ja: "いわ",     color: "#c7b78b" },
+      ghost:    { ja: "ゴースト", color: "#5269ac" },
+      dragon:   { ja: "ドラゴン", color: "#0a6dc4" },
+      dark:     { ja: "あく",     color: "#5a5366" },
+      steel:    { ja: "はがね",   color: "#5a8ea1" },
+      fairy:    { ja: "フェアリー", color: "#ec8fe6" }
+    };
+
+    const SLOTS_DEF = [
+      { key: "hp",      label: "HP (H)" },
+      { key: "atk",     label: "こうげき (A)" },
+      { key: "def",     label: "ぼうぎょ (B)" },
+      { key: "spa",     label: "とくこう (C)" },
+      { key: "spd",     label: "とくぼう (D)" },
+      { key: "spe",     label: "すばやさ (S)" },
+      { key: "ability", label: "特性" },
+      { key: "types",   label: "タイプ" }
+    ];
+
+    // 通信エラー時のフォールバックデータ
+    const FALLBACK_POKEMON = [
+      {
+        id: 289, name: "ケッキング",
+        image: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/289.png",
+        stats: { hp: 150, atk: 160, def: 100, spa: 95, spd: 65, spe: 100 },
+        types: [{ ja: "ノーマル", color: "#9099a1" }],
+        abilities: [{ name: "なまけ", desc: "2ターンに1回しか行動できない。", isHidden: false }]
+      },
+      {
+        id: 213, name: "ツボツボ",
+        image: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/213.png",
+        stats: { hp: 20, atk: 10, def: 230, spa: 10, spd: 230, spe: 5 },
+        types: [{ ja: "むし", color: "#90c12c" }, { ja: "いわ", color: "#c7b78b" }],
+        abilities: [{ name: "がんじょう", desc: "HPが満タンのとき一撃で倒されない。", isHidden: false }]
+      },
+      {
+        id: 227, name: "エアームド",
+        image: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/227.png",
+        stats: { hp: 65, atk: 80, def: 140, spa: 40, spd: 70, spe: 70 },
+        types: [{ ja: "はがね", color: "#5a8ea1" }, { ja: "ひこう", color: "#8fa8dd" }],
+        abilities: [{ name: "がんじょう", desc: "HPが満タンのとき一撃で倒されない。", isHidden: false }]
+      }
+    ];
+
+    let state = {
+      filled: {},          // key -> { value, sourceName, meta? }
+      currentPokemon: null,
+      selectedAbilityIdx: 0,
+      blindMode: false,
+      loading: false,
+      usedIds: new Set()
+    };
+
+    const slotsContainer = document.getElementById("slotsContainer");
+    const pokemonDisplay = document.getElementById("pokemonDisplay");
+    const liveBstEl = document.getElementById("liveBst");
+    const progressTextEl = document.getElementById("progressText");
+    const gameArea = document.getElementById("gameArea");
+    const resultArea = document.getElementById("resultArea");
+
+    function getJaText(entries, field = "name") {
+      if (!entries) return "";
+      const jaHrkt = entries.find(e => e.language.name === "ja-Hrkt");
+      const ja = entries.find(e => e.language.name === "ja");
+      const en = entries.find(e => e.language.name === "en");
+      const target = ja || jaHrkt || en;
+      return target ? (target[field] || "").replace(/\s+/g, " ").trim() : "";
+    }
+
+    async function fetchRandomPokemon() {
+      state.loading = true;
+      renderPokemonArea();
+
+      let id;
+      do {
+        id = Math.floor(Math.random() * MAX_POKEMON_ID) + 1;
+      } while (state.usedIds.has(id) && state.usedIds.size < MAX_POKEMON_ID);
+      state.usedIds.add(id);
+
+      try {
+        const [pokeRes, speciesRes] = await Promise.all([
+          fetch(`https://pokeapi.co/api/v2/pokemon/${id}`),
+          fetch(`https://pokeapi.co/api/v2/pokemon-species/${id}`)
+        ]);
+        if (!pokeRes.ok || !speciesRes.ok) throw new Error("API Error");
+
+        const poke = await pokeRes.json();
+        const species = await speciesRes.json();
+
+        const stats = {
+          hp:  poke.stats[0].base_stat,
+          atk: poke.stats[1].base_stat,
+          def: poke.stats[2].base_stat,
+          spa: poke.stats[3].base_stat,
+          spd: poke.stats[4].base_stat,
+          spe: poke.stats[5].base_stat
+        };
+
+        const types = poke.types.map(t => TYPE_MAP[t.type.name] || { ja: t.type.name, color: "#64748b" });
+
+        // 特性の日本語名・効果取得
+        const abilities = await Promise.all(
+          poke.abilities.map(async (ab) => {
+            try {
+              const abRes = await fetch(ab.ability.url);
+              const abData = await abRes.json();
+              const name = getJaText(abData.names, "name") || ab.ability.name;
+              const desc = getJaText(abData.flavor_text_entries, "flavor_text") || "効果説明なし";
+              return { name, desc, isHidden: ab.is_hidden };
+            } catch {
+              return { name: ab.ability.name, desc: "取得失敗", isHidden: ab.is_hidden };
+            }
+          })
+        );
+
+        const name = getJaText(species.names, "name") || poke.name;
+        const image =
+          poke.sprites.other["official-artwork"].front_default ||
+          poke.sprites.front_default ||
+          "";
+
+        state.currentPokemon = { id, name, image, stats, types, abilities };
+      } catch (e) {
+        const fb = FALLBACK_POKEMON[Math.floor(Math.random() * FALLBACK_POKEMON.length)];
+        state.currentPokemon = fb;
+      }
+
+      state.selectedAbilityIdx = 0;
+      state.loading = false;
+      renderPokemonArea();
+      renderSlots();
+    }
+
+    function renderSlots() {
+      slotsContainer.innerHTML = "";
+      let totalBst = 0;
+      let filledCount = 0;
+
+      SLOTS_DEF.forEach(slot => {
+        const entry = state.filled[slot.key];
+        const btn = document.createElement("button");
+        btn.className = "slot-btn" + (entry ? " filled" : "");
+        btn.disabled = !!entry || state.loading || !state.currentPokemon;
+
+        let valueHtml = `<span class="slot-placeholder">ここに埋める</span>`;
+        if (entry) {
+          filledCount++;
+          if (["hp", "atk", "def", "spa", "spd", "spe"].includes(slot.key)) {
+            totalBst += entry.value;
+            valueHtml = `<strong>${entry.value}</strong><span class="slot-source">${entry.sourceName}</span>`;
+          } else if (slot.key === "ability") {
+            valueHtml = `<strong>${entry.value}</strong><span class="slot-source">${entry.sourceName}</span>`;
+          } else if (slot.key === "types") {
+            const badges = entry.value.map(t =>
+              `<span class="type-badge" style="background:${t.color}; padding:2px 8px; font-size:0.75rem;">${t.ja}</span>`
+            ).join("");
+            valueHtml = `${badges}<span class="slot-source">${entry.sourceName}</span>`;
+          }
+        }
+
+        btn.innerHTML = `
+          <span class="slot-label">${slot.label}</span>
+          <span class="slot-value">${valueHtml}</span>
+        `;
+
+        if (!entry) {
+          btn.addEventListener("click", () => fillSlot(slot.key));
+        }
+
+        slotsContainer.appendChild(btn);
+      });
+
+      liveBstEl.textContent = totalBst;
+      progressTextEl.textContent = `${filledCount} / 8`;
+    }
+
+    function renderPokemonArea() {
+      if (state.loading) {
+        pokemonDisplay.innerHTML = `
+          <div class="spinner"></div>
+          <p style="color:var(--muted);">次のポケモンを検索中...</p>
+        `;
+        return;
+      }
+
+      const p = state.currentPokemon;
+      if (!p) return;
+
+      let detailsHtml = "";
+      if (state.blindMode) {
+        detailsHtml = `
+          <div class="hidden-notice">
+            🙈 詳細を非表示中（上級者モード）<br>
+            記憶だけを頼りにスロットを埋めよう！
+          </div>
+        `;
+      } else {
+        const typesHtml = p.types.map(t =>
+          `<span class="type-badge" style="background:${t.color}">${t.ja}</span>`
+        ).join("");
+
+        const abilitiesHtml = p.abilities.map((ab, idx) => `
+          <div class="ability-option ${idx === state.selectedAbilityIdx ? "selected" : ""}" data-idx="${idx}">
+            <div class="ability-name">
+              <span>${ab.name}</span>
+              ${ab.isHidden ? `<span class="hidden-tag">夢特性</span>` : ""}
+            </div>
+            <div class="ability-desc">${ab.desc}</div>
+          </div>
+        `).join("");
+
+        detailsHtml = `
+          <div class="types-row">${typesHtml}</div>
+          <div class="details-box">
+            <div class="stats-grid">
+              <div class="stat-chip"><span>H</span><span>${p.stats.hp}</span></div>
+              <div class="stat-chip"><span>A</span><span>${p.stats.atk}</span></div>
+              <div class="stat-chip"><span>B</span><span>${p.stats.def}</span></div>
+              <div class="stat-chip"><span>C</span><span>${p.stats.spa}</span></div>
+              <div class="stat-chip"><span>D</span><span>${p.stats.spd}</span></div>
+              <div class="stat-chip"><span>S</span><span>${p.stats.spe}</span></div>
+            </div>
+            <div class="abilities-title">特性（複数ある場合はクリックで選択）</div>
+            ${abilitiesHtml}
+          </div>
+        `;
+      }
+
+      pokemonDisplay.innerHTML = `
+        <div class="poke-header">
+          <div class="poke-id">No.${String(p.id).padStart(4, "0")}</div>
+          <div class="poke-name">${p.name}</div>
+        </div>
+        <div class="poke-img-wrap">
+          <img src="${p.image}" alt="${p.name}">
+        </div>
+        ${detailsHtml}
+      `;
+
+      // 特性選択イベント
+      pokemonDisplay.querySelectorAll(".ability-option").forEach(el => {
+        el.addEventListener("click", () => {
+          state.selectedAbilityIdx = Number(el.dataset.idx);
+          renderPokemonArea();
+        });
+      });
+    }
+
+    function fillSlot(key) {
+      const p = state.currentPokemon;
+      if (!p || state.filled[key]) return;
+
+      if (["hp", "atk", "def", "spa", "spd", "spe"].includes(key)) {
+        state.filled[key] = { value: p.stats[key], sourceName: p.name };
+      } else if (key === "ability") {
+        const ab = p.abilities[state.selectedAbilityIdx] || p.abilities[0];
+        state.filled[key] = { value: ab.name, desc: ab.desc, sourceName: p.name };
+      } else if (key === "types") {
+        state.filled[key] = { value: p.types, sourceName: p.name };
+      }
+
+      renderSlots();
+
+      if (Object.keys(state.filled).length === SLOTS_DEF.length) {
+        showResult();
+      } else {
+        fetchRandomPokemon();
+      }
+    }
+
+    function getStatColor(val) {
+      if (val >= 130) return "#f59e0b";
+      if (val >= 100) return "#10b981";
+      if (val >= 75)  return "#3b82f6";
+      if (val >= 50)  return "#eab308";
+      return "#ef4444";
+    }
+
+    function getRank(bst) {
+      if (bst >= 720) return "GOD";
+      if (bst >= 640) return "SS";
+      if (bst >= 580) return "S";
+      if (bst >= 520) return "A";
+      if (bst >= 460) return "B";
+      return "C";
+    }
+
+    function showResult() {
+      gameArea.style.display = "none";
+      resultArea.classList.add("active");
+
+      const statKeys = [
+        { k: "hp",  l: "H" },
+        { k: "atk", l: "A" },
+        { k: "def", l: "B" },
+        { k: "spa", l: "C" },
+        { k: "spd", l: "D" },
+        { k: "spe", l: "S" }
+      ];
+
+      let totalBst = 0;
+      const barsHtml = statKeys.map(s => {
+        const entry = state.filled[s.k];
+        totalBst += entry.value;
+        const pct = Math.min(100, Math.round((entry.value / 255) * 100));
+        return `
+          <div class="bar-row">
+            <span class="bar-label">${s.l}</span>
+            <span class="bar-val">${entry.value}</span>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%; background:${getStatColor(entry.value)};"></div>
+            </div>
+            <span class="bar-src">${entry.sourceName}</span>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("resBars").innerHTML = barsHtml;
+      document.getElementById("resTotalBst").textContent = totalBst;
+      document.getElementById("resRank").textContent = getRank(totalBst);
+
+      const typeEntry = state.filled.types;
+      document.getElementById("resTypeSrc").textContent = typeEntry.sourceName;
+      document.getElementById("resTypes").innerHTML = typeEntry.value.map(t =>
+        `<span class="type-badge" style="background:${t.color}">${t.ja}</span>`
+      ).join("");
+
+      const abEntry = state.filled.ability;
+      document.getElementById("resAbilitySrc").textContent = abEntry.sourceName;
+      document.getElementById("resAbilityName").textContent = abEntry.value;
+      document.getElementById("resAbilityDesc").textContent = abEntry.desc || "";
+    }
+
+    function resetGame() {
+      state.filled = {};
+      state.usedIds.clear();
+      resultArea.classList.remove("active");
+      gameArea.style.display = "grid";
+      fetchRandomPokemon();
+    }
+
+    // イベント登録
+    document.getElementById("toggleBlindBtn").addEventListener("click", (e) => {
+      state.blindMode = !state.blindMode;
+      e.target.textContent = state.blindMode ? "詳細を表示する" : "詳細を隠す（上級者モード）";
+      renderPokemonArea();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", resetGame);
+    document.getElementById("playAgainBtn").addEventListener("click", resetGame);
+
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      const f = state.filled;
+      const bst = f.hp.value + f.atk.value + f.def.value + f.spa.value + f.spd.value + f.spe.value;
+      const typeStr = f.types.value.map(t => t.ja).join(" / ");
+      const text = [
+        `【ポケモン組み合わせて最強を作れ！】`,
+        `合計種族値: ${bst} (ランク: ${getRank(bst)})`,
+        `H: ${f.hp.value} (${f.hp.sourceName})`,
+        `A: ${f.atk.value} (${f.atk.sourceName})`,
+        `B: ${f.def.value} (${f.def.sourceName})`,
+        `C: ${f.spa.value} (${f.spa.sourceName})`,
+        `D: ${f.spd.value} (${f.spd.sourceName})`,
+        `S: ${f.spe.value} (${f.spe.sourceName})`,
+        `特性: ${f.ability.value} (${f.ability.sourceName})`,
+        `タイプ: ${typeStr} (${f.types.sourceName})`
+      ].join("\n");
+
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById("copyBtn");
+        btn.textContent = "コピーしました！";
+        setTimeout(() => btn.textContent = "結果をコピーしてシェア", 2000);
+      });
+    });
+
+    // 初回起動
+    renderSlots();
+    fetchRandomPokemon();
+  </script>
+</body>
+</html>
